@@ -332,7 +332,7 @@ const from=new Date();from.setDate(from.getDate()-3);
 const fromS=`${from.getFullYear()}-${pad(from.getMonth()+1)}-${pad(from.getDate())}`;
 const shown=ws.filter(w=>w.date>=fromS).slice(0,14);
 let body="";
-if(!ws.length)body=`<div class="banner">Henter øktene … Er du uten nett, åpne appen igjen når du har dekning.</div>`;
+if(!ws.length)body=`<div class="banner">Ingen økter ennå. Når Claude har laget øktene dine, limer du dem inn under Innstillinger → «Nye økter fra Claude».</div>`;
 const yd=new Date();yd.setDate(yd.getDate()-1);const yS=`${yd.getFullYear()}-${pad(yd.getMonth()+1)}-${pad(yd.getDate())}`;
 const yw=ws.filter(w=>w.date===yS&&!isDone(w)&&!(w.alt&&ws.some(o=>o.id===w.alt&&o.date===yS&&ws.indexOf(o)<ws.indexOf(w))));
 yw.forEach(w=>{const a=w.alt?ws.find(o=>o.id===w.alt):null;
@@ -348,7 +348,7 @@ return `<button class="item ${w.date===t?"today":""} ${done?"done":""}" data-ope
 <div><div class="row"><span class="tag ${w.type}">${w.type}</span><strong>${esc(w.title)}</strong></div><div class="muted" style="font-size:14px">${esc(wSummary(w))}</div></div>
 <div>${done?'<span class="check" aria-label="Fullført">✓</span>':'<span class="muted">›</span>'}</div></button>`}).join("")+`</div>`}
 app.innerHTML=`<div class="wrap">
-<div><h1>Treningsøkter</h1><div class="muted">Mot Hornindal Rundt 75 km</div></div>
+<div><h1>Renates treningsapp</h1><div class="muted">Litt sterkere for hver uke</div></div>
 <div class="row" style="flex-wrap:wrap">${hrChip()}<button class="chip" id="freebtn">+ Egen mølleøkt</button><button class="chip" id="histbtn">Logg</button><button class="chip" id="setbtn">Innstillinger</button></div>
 ${body}</div>`;
 bindCommon();
