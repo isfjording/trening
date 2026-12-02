@@ -114,6 +114,12 @@ let t="";if(!x.bw&&kg!==""&&kg!=null)t=`${nb(kg)} kg${x.db?" per hånd":(n.ex===
 const el=document.createElement("div");el.style.cssText="font-size:22px;font-weight:600";el.textContent="Første sett: "+t;
 const nxt=[...d.children].find(c=>/Neste:/.test(c.textContent));if(nxt)nxt.after(el);else d.insertBefore(el,d.querySelector("#rskip"))};
 
+/* ---------- Egendefinerte øvelser fra workouts.json ---------- */
+function regEx(){try{(S.workouts||[]).forEach(w=>[...(w.exercises||[]),...(w.steps||[])].forEach(e=>{const k=e.ex;if(!k||!e.name||(EX[k]&&!EX[k].custom))return;EX[k]={custom:true,name:e.name,en:e.en||"",unit:e.unit||"reps",rest:e.rest||60,perSide:!!e.perSide,bw:!!e.bw,db:!!e.db,img:e.img||"",cues:e.cues||[]};if(e.tempo)TEMPO[k]=e.tempo;if(e.video)VQ[k]=e.video}))}catch(err){}}
+const _rnd=render;render=function(){regEx();return _rnd.apply(this,arguments)};
+const _sst2=startStrength;startStrength=function(){regEx();return _sst2.apply(this,arguments)};
+regEx();
+
 /* ---------- Høydemeter på mølla: distanse × stigning ---------- */
 const _tt=tickTread;tickTread=function(){const p=player,d0=p&&p.steps?p.dist:0;_tt.apply(this,arguments);if(p&&p.steps&&p.dist>d0)p.climb=(p.climb||0)+(p.dist-d0)*10*(p.inc!=null?p.inc:((p.step&&p.step.incline)||0))};
 const _ut0=updTread;updTread=function(){_ut0.apply(this,arguments);const p=player;if(!p||!p.steps||!p.steps.some(s=>s.incline>0))return;const v=Math.round(p.climb||0)+"";
