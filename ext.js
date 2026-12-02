@@ -101,6 +101,13 @@ h+=`<div class="muted" style="font-size:14px;margin-top:6px">Hvordan gikk øvels
 sets.insertAdjacentHTML("afterend",h);app.querySelectorAll("[data-feel]").forEach(b=>b.onclick=()=>{e.feel=e.feel===b.dataset.feel?null:b.dataset.feel;app.querySelectorAll("[data-feel]").forEach(o=>o.classList.toggle("on",o.dataset.feel===e.feel))})};
 const _fs=finishStrength;finishStrength=function(){const p=player;_fs.apply(this,arguments);if(p&&p.ex&&S.pending&&S.pending.strength)S.pending.strength.forEach((st,i)=>{const e=p.ex[i];if(!e)return;if(e.feel)st.feel=e.feel;if(e.plan!=null)st.plan=e.plan})};
 
+/* ---------- Vurdering i pausen etter siste sett ---------- */
+const _sr=startRest;startRest=function(sec,exDone){_sr.apply(this,arguments);const p=player;if(!exDone||!p||!p.strength||p.i<0)return;const e=p.ex[p.i];if(!e)return;const d=[...document.querySelectorAll(".rest")].pop();if(!d)return;const nm=(EX[e.ex]||{}).name||e.ex;
+const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0";
+box.innerHTML=`<div style="font-size:17px">Hvordan gikk <b>${esc(nm)}</b>?</div><div class="row" style="justify-content:center;flex-wrap:wrap">${FEEL.map(f=>`<button class="btn ${e.feel===f[0]?"primary":""}" data-rfeel="${f[0]}" style="min-width:90px">${f[1]}</button>`).join("")}</div><div class="muted" style="font-size:12px;text-align:center">Lett = 3+ reps igjen · Passe = 1–2 igjen · Tungt = ingen igjen / klarte ikke alle</div>`;
+const sk=d.querySelector("#rskip");d.insertBefore(box,sk);
+box.querySelectorAll("[data-rfeel]").forEach(b=>b.onclick=()=>{e.feel=e.feel===b.dataset.rfeel?null:b.dataset.rfeel;box.querySelectorAll("[data-rfeel]").forEach(o=>o.classList.toggle("primary",o.dataset.rfeel===e.feel))})};
+
 /* ---------- Høydemeter på mølla: distanse × stigning ---------- */
 const _tt=tickTread;tickTread=function(){const p=player,d0=p&&p.steps?p.dist:0;_tt.apply(this,arguments);if(p&&p.steps&&p.dist>d0)p.climb=(p.climb||0)+(p.dist-d0)*10*(p.inc!=null?p.inc:((p.step&&p.step.incline)||0))};
 const _ut0=updTread;updTread=function(){_ut0.apply(this,arguments);const p=player;if(!p||!p.steps||!p.steps.some(s=>s.incline>0))return;const v=Math.round(p.climb||0)+"";
