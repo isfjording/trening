@@ -108,6 +108,12 @@ box.innerHTML=`<div style="font-size:17px">Hvordan gikk <b>${esc(nm)}</b>?</div>
 const sk=d.querySelector("#rskip");d.insertBefore(box,sk);
 box.querySelectorAll("[data-rfeel]").forEach(b=>b.onclick=()=>{e.feel=e.feel===b.dataset.rfeel?null:b.dataset.rfeel;box.querySelectorAll("[data-rfeel]").forEach(o=>o.classList.toggle("primary",o.dataset.rfeel===e.feel))})};
 
+/* ---------- Foreslått vekt for neste øvelse i pausen ---------- */
+const _sr2=startRest;startRest=function(sec,exDone){_sr2.apply(this,arguments);const p=player;if(!exDone||!p||!p.strength||p.i<0)return;const n=p.ex[p.i+1];if(!n)return;const d=[...document.querySelectorAll(".rest")].pop();if(!d)return;const x=EX[n.ex]||{};const s0=n.sets[0]||{};const kg=n.plan!=null?n.plan:s0.kg;
+let t="";if(!x.bw&&kg!==""&&kg!=null)t=`${nb(kg)} kg${x.db?" per hånd":(n.ex==="chin"||n.ex==="dip"?" hjelp":"")} × ${s0.reps}${x.perSide?" per side":""}`;else t=`${s0.reps}${x.unit==="sec"?" sek":" reps"}${x.perSide?" per side":""}`;
+const el=document.createElement("div");el.style.cssText="font-size:22px;font-weight:600";el.textContent="Første sett: "+t;
+const nxt=[...d.children].find(c=>/Neste:/.test(c.textContent));if(nxt)nxt.after(el);else d.insertBefore(el,d.querySelector("#rskip"))};
+
 /* ---------- Høydemeter på mølla: distanse × stigning ---------- */
 const _tt=tickTread;tickTread=function(){const p=player,d0=p&&p.steps?p.dist:0;_tt.apply(this,arguments);if(p&&p.steps&&p.dist>d0)p.climb=(p.climb||0)+(p.dist-d0)*10*(p.inc!=null?p.inc:((p.step&&p.step.incline)||0))};
 const _ut0=updTread;updTread=function(){_ut0.apply(this,arguments);const p=player;if(!p||!p.steps||!p.steps.some(s=>s.incline>0))return;const v=Math.round(p.climb||0)+"";
