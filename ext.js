@@ -206,3 +206,42 @@ if(AB&&typeof AB.hrSaved==="function"){
     c.insertAdjacentHTML("afterend",`<div class="card"><h2>Pulsbelte</h2><div class="muted">${n?`Appen kobler bare til <b>${esc(n)}</b>.`:"Ikke valgt ennå. Neste gang du kobler til, velger du beltet ditt."}</div><button class="btn" id="hrswap">Bytt pulsbelte</button></div>`);
     $("#hrswap").onclick=()=>{try{AB.hrForget()}catch(e){}S.hrDev=null;S.hr=null;refreshChips();toast("Valget er nullstilt. Ta på beltet – appen leter etter belter i nærheten.");setTimeout(()=>connectHR(),600);render()}};
 }
+
+/* ---------- Netflix-modus av på intervalløkter ---------- */
+const isHardW=w=>!!(w&&(w.steps||[]).some(s=>s.kind==="hard"));
+const _rdH=renderDetail;renderDetail=function(){const w=S.cur;if(!isHardW(w))return _rdH.apply(this,arguments);
+  const tv=S.settings.tvMode;S.settings.tvMode=false;try{_rdH.apply(this,arguments)}finally{S.settings.tvMode=tv}
+  const t=$("#t-tv");if(t){const row=t.closest(".toggle")||t.closest("label")||t.parentElement;if(row)row.outerHTML=`<div class="muted" style="font-size:14px">Netflix-modus er av på intervalløkter – full visning hele økta.</div>`}};
+const _stH=startTread;startTread=function(w){if(isHardW(w)&&S.settings.tvMode){S._tvSaved=true;S.settings.tvMode=false}return _stH.apply(this,arguments)};
+const _ftH=finishTread;finishTread=function(){try{return _ftH.apply(this,arguments)}finally{if(S._tvSaved){S.settings.tvMode=true;S._tvSaved=false}}};
+
+/* ---------- Automatisk logg til privat GitHub-repo ---------- */
+const GHK="oyv.gh.v1",GHQ="oyv.ghq.v1";
+const ghCfg=()=>{try{return JSON.parse(localStorage.getItem(GHK)||"{}")}catch(e){return{}}};
+const ghQ=()=>{try{return JSON.parse(localStorage.getItem(GHQ)||"[]")}catch(e){return[]}};
+const ghSetQ=q=>{try{localStorage.setItem(GHQ,JSON.stringify(q))}catch(e){}};
+const b64u=s=>btoa(unescape(encodeURIComponent(s)));
+async function ghPut(id,data){const c=ghCfg();if(!c.token||!c.repo)return false;
+  const path=`logs/${(data.date||"ukjent")}_${id}.json`.replace(/[^A-Za-z0-9_.\/-]/g,"_");
+  const url=`https://api.github.com/repos/${c.repo}/contents/${path}`;
+  const H={"Authorization":"Bearer "+c.token,"Accept":"application/vnd.github+json"};
+  let sha;try{const r=await fetch(url,{headers:H,cache:"no-store"});if(r.ok)sha=(await r.json()).sha}catch(e){return false}
+  const body={message:`Logg ${data.date||""} ${data.title||id}`,content:b64u(JSON.stringify(Object.assign({id},data),null,1))};if(sha)body.sha=sha;
+  try{const r=await fetch(url,{method:"PUT",headers:H,body:JSON.stringify(body)});return r.ok}catch(e){return false}}
+async function ghFlush(quiet){const q=ghQ();if(!q.length||!ghCfg().token)return;const left=[];let n=0;
+  for(const id of q){const l=S.logs[id];if(!l)continue;if(await ghPut(id,l))n++;else left.push(id)}
+  ghSetQ(left);if(!quiet){if(n&&!left.length)toast("Loggen er sendt til Claude (GitHub).");else if(left.length)toast("Fikk ikke sendt loggen nå – prøver igjen neste gang appen åpnes.")}}
+const _slG=saveLog;saveLog=function(id,data){const ok=_slG.apply(this,arguments);if(ok&&ghCfg().token){const q=ghQ();if(!q.includes(id))q.push(id);ghSetQ(q);ghFlush(S._ghQuiet)}return ok};
+setTimeout(()=>ghFlush(true),3000);
+const _rsG=renderSettings;renderSettings=function(){_rsG.apply(this,arguments);const c=ghCfg();const w=app.querySelector(".wrap");if(!w)return;
+  w.insertAdjacentHTML("beforeend",`<div class="card"><h2>Automatisk logg til Claude</h2><div class="muted">Hver lagrede økt sendes til det private repoet ditt på GitHub, så Claude kan lese den. Nøkkelen lagres bare på denne telefonen.</div>
+  <label class="muted" for="ghrepo" style="font-size:14px">Repo</label><input id="ghrepo" value="${esc(c.repo||"isfjording/trening-logg")}">
+  <label class="muted" for="ghtok" style="font-size:14px">Nøkkel (fine-grained token)</label><input id="ghtok" type="password" placeholder="${c.token?"Lagret – lim inn ny for å bytte":"github_pat_…"}">
+  <div class="row" style="flex-wrap:wrap"><button class="btn primary" id="ghsave">Lagre og test</button><button class="btn" id="ghall">Send hele loggen</button>${c.token?'<button class="btn" id="ghdel">Fjern nøkkel</button>':""}</div>
+  <div class="muted" id="ghst" style="font-size:14px">${c.token?"Status: på"+(ghQ().length?` · ${ghQ().length} venter`:""):"Status: av"}</div></div>`);
+  $("#ghsave").onclick=async()=>{const repo=$("#ghrepo").value.trim(),tok=$("#ghtok").value.trim()||c.token;if(!repo||!tok){toast("Fyll inn repo og nøkkel.");return}
+    $("#ghst").textContent="Tester …";try{const r=await fetch(`https://api.github.com/repos/${repo}`,{headers:{"Authorization":"Bearer "+tok,"Accept":"application/vnd.github+json"},cache:"no-store"});
+      if(!r.ok){$("#ghst").textContent=`Fikk ikke kontakt (${r.status}). Sjekk nøkkel og repo.`;return}const j=await r.json();
+      localStorage.setItem(GHK,JSON.stringify({repo,token:tok}));$("#ghst").textContent=`OK – koblet til ${j.full_name}${j.private?" (privat)":" (ADVARSEL: repoet er offentlig)"}.`;$("#ghtok").value=""}catch(e){$("#ghst").textContent="Ingen nettforbindelse."}};
+  $("#ghall").onclick=async()=>{if(!ghCfg().token){toast("Lagre nøkkelen først.");return}ghSetQ(Object.keys(S.logs));$("#ghst").textContent=`Sender ${Object.keys(S.logs).length} økter …`;await ghFlush(true);$("#ghst").textContent=ghQ().length?`${ghQ().length} feilet – prøv igjen`:"Hele loggen er sendt."};
+  const d=$("#ghdel");if(d)d.onclick=()=>{localStorage.removeItem(GHK);render()}};
