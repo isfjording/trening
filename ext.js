@@ -185,12 +185,13 @@ if(!player)render();
 })();
 
 /* ---------- Riktig pulsbelte (Android: husk valgt belte) ---------- */
-if(AB&&typeof AB.hrSaved==="function"){
+const ABH=window.AndroidBridge||null;
+if(ABH&&typeof ABH.hrSaved==="function"){
   const _hs=window.__hrState;
   window.__hrState=s=>{
     if(s==="connected"){S.hrDev={native:true};refreshChips();return}
     if(s==="searching"){toast("Leter etter pulsbelter i nærheten …");return}
-    if(s==="notfound"){const n=AB.hrSaved();if(n){toast(`Fant ikke ${n}. Fukt beltet, ta det på og prøv igjen – eller velg «Bytt pulsbelte» i Innstillinger.`);return}}
+    if(s==="notfound"){const n=ABH.hrSaved();if(n){toast(`Fant ikke ${n}. Fukt beltet, ta det på og prøv igjen – eller velg «Bytt pulsbelte» i Innstillinger.`);return}}
     if(_hs)_hs(s)};
   window.__hrName=n=>toast(`Koblet til ${n||"pulsbeltet"}.`);
   const sig=r=>r>=-60?"sterkt signal":r>=-75?"middels signal":"svakt signal";
@@ -198,13 +199,13 @@ if(AB&&typeof AB.hrSaved==="function"){
     const d=document.createElement("div");d.className="rest";d.style.zIndex=9999;
     d.innerHTML=`<div style="font-size:22px;font-weight:700;text-align:center">Flere pulsbelter i nærheten</div><div class="muted" style="text-align:center;max-width:340px">Velg ditt. Har du beltet på deg, er det som regel det med sterkest signal (øverst). Appen husker valget.</div>${l.map((x,i)=>`<button class="btn ${i===0?"primary":""} wide" data-hra="${esc(x.a)}" data-hrn="${esc(x.n)}" style="max-width:340px">${esc(x.n)} · ${sig(x.r)}</button>`).join("")}<button class="btn" id="hrcancel">Avbryt</button>`;
     document.body.appendChild(d);
-    d.querySelectorAll("[data-hra]").forEach(b=>b.onclick=()=>{d.remove();toast("Kobler til …");try{AB.hrConnectTo(b.dataset.hra,b.dataset.hrn)}catch(e){}});
+    d.querySelectorAll("[data-hra]").forEach(b=>b.onclick=()=>{d.remove();toast("Kobler til …");try{ABH.hrConnectTo(b.dataset.hra,b.dataset.hrn)}catch(e){}});
     d.querySelector("#hrcancel").onclick=()=>d.remove()};
   const _rs3=renderSettings;renderSettings=function(){_rs3.apply(this,arguments);
     const c=[...app.querySelectorAll(".card")].find(x=>/Bluetooth og skjerm/.test(x.textContent));if(!c)return;
-    const n=AB.hrSaved();
+    const n=ABH.hrSaved();
     c.insertAdjacentHTML("afterend",`<div class="card"><h2>Pulsbelte</h2><div class="muted">${n?`Appen kobler bare til <b>${esc(n)}</b>.`:"Ikke valgt ennå. Neste gang du kobler til, velger du beltet ditt."}</div><button class="btn" id="hrswap">Bytt pulsbelte</button></div>`);
-    $("#hrswap").onclick=()=>{try{AB.hrForget()}catch(e){}S.hrDev=null;S.hr=null;refreshChips();toast("Valget er nullstilt. Ta på beltet – appen leter etter belter i nærheten.");setTimeout(()=>connectHR(),600);render()}};
+    $("#hrswap").onclick=()=>{try{ABH.hrForget()}catch(e){}S.hrDev=null;S.hr=null;refreshChips();toast("Valget er nullstilt. Ta på beltet – appen leter etter belter i nærheten.");setTimeout(()=>connectHR(),600);render()}};
 }
 
 /* ---------- Netflix-modus av på intervalløkter ---------- */
