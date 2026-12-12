@@ -246,3 +246,41 @@ const _rsG=renderSettings;renderSettings=function(){_rsG.apply(this,arguments);c
       localStorage.setItem(GHK,JSON.stringify({repo,token:tok}));$("#ghst").textContent=`OK – koblet til ${j.full_name}${j.private?" (privat)":" (ADVARSEL: repoet er offentlig)"}.`;$("#ghtok").value=""}catch(e){$("#ghst").textContent="Ingen nettforbindelse."}};
   $("#ghall").onclick=async()=>{if(!ghCfg().token){toast("Lagre nøkkelen først.");return}ghSetQ(Object.keys(S.logs));$("#ghst").textContent=`Sender ${Object.keys(S.logs).length} økter …`;await ghFlush(true);$("#ghst").textContent=ghQ().length?`${ghQ().length} feilet – prøv igjen`:"Hele loggen er sendt."};
   const d=$("#ghdel");if(d)d.onclick=()=>{localStorage.removeItem(GHK);render()}};
+
+/* ---------- Versjon: vis hva som kjører, og sjekk mot det som ligger ute (fra v16) ---------- */
+(()=>{
+const EXT_V=16; /* MÅ være lik ext.js?v=N i index.html */
+window.EXT_V=EXT_V;
+const AB=window.AndroidBridge||null;
+const apkV=()=>{try{return JSON.parse(AB.info()).v||"?"}catch(e){return "?"}};
+const ok=t=>`<span style="color:#2e9d5b">✓ ${t}</span>`;
+const bad=t=>`<span style="color:#d9822b">⚠ ${t}</span>`;
+const unk=t=>`<span class="muted">${t}</span>`;
+async function check(){
+  const el=id=>document.getElementById(id);
+  if(!el("vchk"))return;
+  el("vchk").textContent="Sjekker …";
+  const nc={cache:"no-store"};
+  /* Appkode: les ext.js?v=N fra index.html på GitHub Pages */
+  try{const h=await (await fetch("index.html?nc="+Date.now(),nc)).text();const m=h.match(/ext\.js\?v=(\d+)/);const latest=m?+m[1]:null;
+    el("vext").innerHTML=latest==null?unk("kunne ikke lese"):latest<=EXT_V?ok("siste versjon"):bad(`v${latest} finnes – lukk appen helt (sveip den bort) og åpne igjen`)}
+  catch(e){el("vext").innerHTML=unk("kunne ikke sjekke (nett?)")}
+  /* Økter */
+  try{const j=await (await fetch("workouts.json?nc="+Date.now(),nc)).json();const lv=String(S.wVersion||"");const rv=String(j.version||"");
+    el("vwo").innerHTML=lv>=rv?ok("siste versjon"):bad(`${rv} finnes – lukk og åpne appen`)}
+  catch(e){el("vwo").innerHTML=unk("kunne ikke sjekke (nett?)")}
+  /* Android-appen: nyeste vellykkede bygg av workflow android.yml */
+  if(AB&&el("vapk")){try{const r=await (await fetch("https://api.github.com/repos/isfjording/trening/actions/workflows/android.yml/runs?status=success&per_page=1",nc)).json();
+      const n=r.workflow_runs&&r.workflow_runs[0]?r.workflow_runs[0].run_number:null;const mine=+(String(apkV()).split(".")[1]||0);
+      el("vapk").innerHTML=n==null?unk("kunne ikke lese"):mine>=n?ok("siste versjon"):bad(`1.${n} finnes – <a href="https://github.com/isfjording/trening/releases/download/app-latest/trening.apk">last ned ny APK</a>`)}
+    catch(e){el("vapk").innerHTML=unk("kunne ikke sjekke (nett?)")}}
+  el("vchk").textContent="Sjekk på nytt";
+}
+const _rsV=renderSettings;renderSettings=function(){_rsV.apply(this,arguments);const h=app.querySelector(".wrap h1");if(!h)return;
+  h.insertAdjacentHTML("afterend",`<div class="card"><h2>Versjon</h2>
+  <div>Appkode: <strong>v${EXT_V}</strong> · <span id="vext"></span></div>
+  ${AB?`<div>Android-app: <strong>${esc(String(apkV()))}</strong> · <span id="vapk"></span></div>`:`<div class="muted">Nettleserversjon (ikke Android-appen)</div>`}
+  <div>Økter: <strong>${esc(S.wVersion||"–")}</strong> · <span id="vwo"></span></div>
+  <button class="btn" id="vchk">Sjekk på nytt</button></div>`);
+  $("#vchk").onclick=check;check()};
+})();
