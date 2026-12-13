@@ -249,7 +249,7 @@ const _rsG=renderSettings;renderSettings=function(){_rsG.apply(this,arguments);c
 
 /* ---------- Versjon: vis hva som kjører, og sjekk mot det som ligger ute (fra v16) ---------- */
 (()=>{
-const EXT_V=16; /* MÅ være lik ext.js?v=N i index.html */
+const EXT_V=17; /* MÅ være lik ext.js?v=N i index.html */
 window.EXT_V=EXT_V;
 const AB=window.AndroidBridge||null;
 const apkV=()=>{try{return JSON.parse(AB.info()).v||"?"}catch(e){return "?"}};
@@ -283,4 +283,26 @@ const _rsV=renderSettings;renderSettings=function(){_rsV.apply(this,arguments);c
   <div>Økter: <strong>${esc(S.wVersion||"–")}</strong> · <span id="vwo"></span></div>
   <button class="btn" id="vchk">Sjekk på nytt</button></div>`);
   $("#vchk").onclick=check;check()};
+})();
+
+/* ---------- Slå Netflix-modus av/på underveis i økta (fra v17) ---------- */
+(()=>{
+const AB=window.AndroidBridge||null;
+const hard=w=>!!(w&&(w.steps||[]).some(s=>s.kind==="hard"));
+/* Knappen vises når økta startet med Netflix-modus på (ikke på intervalløkter, der den alltid er av) */
+const avail=()=>!!(player&&player.steps&&!hard(player.w)&&(S.settings.tvMode||player._tvOff));
+const label=()=>S.settings.tvMode?"📺 Netflix: på":"📺 Netflix: av";
+function setTv(on){
+  const p=player;if(!p)return;
+  if(on){S.settings.tvMode=true;p._tvOff=false;S._tvSaved=false}
+  else{S.settings.tvMode=false;p._tvOff=true;S._tvSaved=true;try{AB&&AB.tvEnd()}catch(e){}}
+  p.lastTouch=Date.now();
+  const b=$("#tvbtn");if(b)b.textContent=label();
+  toast(on?"Netflix-modus er på igjen – strømmeappen åpnes neste gang skjermen dempes.":(S.settings.autoDim?"Netflix-modus er av for resten av økta – vanlig dempet visning etter 30 sek.":"Netflix-modus er av for resten av økta. Trykk «Dempet visning» for dempet skjerm."));
+}
+const _dt=drawTread;drawTread=function(){_dt.apply(this,arguments);if(!avail())return;
+  const d=$("#dimbtn");if(!d)return;
+  d.insertAdjacentHTML("beforebegin",`<span id="tvgrp" style="display:flex;gap:8px;flex-wrap:wrap"><button class="chip" id="tvbtn">${label()}</button></span>`);
+  $("#tvgrp").appendChild(d);
+  $("#tvbtn").onclick=e=>{e.stopPropagation();setTv(!S.settings.tvMode)}};
 })();
