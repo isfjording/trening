@@ -40,7 +40,7 @@ function tvCard(){
   if(!I.media)h+=`<div class="muted" style="font-size:14px">Anbefalt: gi appen varseltilgang, så pauser og starter den ${esc(nm)} mer pålitelig.</div><button class="btn" id="permmd">Gi tilgang til avspillingsstyring</button>`;
   if(apps.length){
     h+=(apps.length>1?`<label class="muted" for="tvapp" style="font-size:14px">Strømmeapp</label><select id="tvapp" class="btn">${apps.map(a=>`<option value="${a[0]}" ${a[0]===S.settings.tvApp?"selected":""}>${a[1]}</option>`).join("")}</select>`:"")
-      +`<button class="btn wide" id="tvopen">Åpne ${esc(nm)} og velg hva du vil se</button><div class="muted" style="font-size:14px">Start det du vil se. Når det spiller, pauses det og du kommer tilbake hit av deg selv (eller trykk «Tilbake til økta»). Start så økta – når skjermen dempes etter 15 sek, fortsetter ${esc(nm)} med pulsstripen til høyre.</div>`;
+      +`<button class="btn wide" id="tvopen">Åpne ${esc(nm)} og velg hva du vil se</button><div class="muted" style="font-size:14px">Start filmen eller episoden. Når den har spilt i noen sekunder, pauses den og du kommer tilbake hit av deg selv. Forhåndsvisninger i menyen teller ikke, så du kan bla i ro. Kommer du ikke tilbake, trykk «Tilbake til økta». Start så økta – når skjermen dempes etter 15 sek, fortsetter ${esc(nm)} med pulsstripen til høyre.</div>`;
   }else h+=`<div class="banner">Fant ingen strømmeapp (Netflix, NRK TV, YouTube …) på telefonen.</div>`;
   card.insertAdjacentHTML("afterend",h+`</div>`);
   const b1=$("#permov");if(b1)b1.onclick=()=>AB.requestOverlay();
@@ -249,7 +249,7 @@ const _rsG=renderSettings;renderSettings=function(){_rsG.apply(this,arguments);c
 
 /* ---------- Versjon: vis hva som kjører, og sjekk mot det som ligger ute (fra v16) ---------- */
 (()=>{
-const EXT_V=17; /* MÅ være lik ext.js?v=N i index.html */
+const EXT_V=18; /* MÅ være lik ext.js?v=N i index.html */
 window.EXT_V=EXT_V;
 const AB=window.AndroidBridge||null;
 const apkV=()=>{try{return JSON.parse(AB.info()).v||"?"}catch(e){return "?"}};
