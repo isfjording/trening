@@ -224,3 +224,14 @@ setTimeout(()=>{if(player||!navigator.serviceWorker||!navigator.serviceWorker.co
 brukSoner();S.workouts=S.workouts.map(w=>w._o||w);setWorkouts(S.workouts,S.wVersion);
 if(!S.pending){const v=store.get(PL.venter,null);if(v&&v.id&&!player){S.pending=v;S.view="summary"}}
 if(!player)render();
+
+/* ---------- Flytting til den nye appen (privat, egen APK) ---------- */
+(()=>{
+const PRE=LS.logs.split(".")[0]+".",REN=PRE==="ren.";
+const alt=()=>{const d={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(PRE))d[k]=localStorage.getItem(k)}return "TRENINGSFLYTTING\n"+JSON.stringify(d)};
+const _h=renderHome;renderHome=function(){_h.apply(this,arguments);const w=app.querySelector(".wrap");if(!w)return;const f=w.querySelector(".card,.banner");
+  const h=`<div class="card"><strong style="font-size:20px">Appen flytter</strong><div class="muted">Installer den nye appen${REN?". Øyvind har fila":" fra det private repoet"}. Trykk så «Kopier alt» her og lim inn i den nye appen.${REN?"":" Teksten inneholder nøkkelen din, så ikke lim den inn andre steder."}</div>${REN?"":`<a class="btn wide" href="https://github.com/isfjording/trening-logg/releases/tag/app-latest" target="_blank" rel="noopener">Hent den nye appen</a>`}<button class="btn primary wide" id="flkop">Kopier alt</button><textarea id="fltxt" class="hidden" rows="3" style="width:100%" readonly></textarea></div>`;
+  if(f)f.insertAdjacentHTML("beforebegin",h);else w.insertAdjacentHTML("beforeend",h);
+  $("#flkop").onclick=async()=>{const t=alt();if(await copy(t))toast("Kopiert. Lim det inn i den nye appen.");else{const a=$("#fltxt");a.value=t;a.classList.remove("hidden");a.select();toast("Merk teksten og kopier den selv.")}}};
+if(!player)render();
+})();

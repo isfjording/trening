@@ -249,7 +249,7 @@ const _rsG=renderSettings;renderSettings=function(){_rsG.apply(this,arguments);c
 
 /* ---------- Versjon: vis hva som kjører, og sjekk mot det som ligger ute (fra v16) ---------- */
 (()=>{
-const EXT_V=19; /* MÅ være lik ext.js?v=N i index.html */
+const EXT_V=20; /* MÅ være lik ext.js?v=N i index.html */
 window.EXT_V=EXT_V;
 const AB=window.AndroidBridge||null;
 const apkV=()=>{try{return JSON.parse(AB.info()).v||"?"}catch(e){return "?"}};
