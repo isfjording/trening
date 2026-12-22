@@ -147,7 +147,7 @@ if(AB){
   fsOn=function(){};fsOff=function(){};
   connectHR=function(){try{AB.hrConnect()}catch(e){toast("Fikk ikke startet Bluetooth.")}};
   copy=async function(t){try{AB.copy(String(t));toast("Kopiert. Lim det inn i chatten med Claude.");return true}catch(e){return false}};
-  window.__hr=bpm=>{S.hr=bpm;if(!S.hrDev)S.hrDev={native:true};if(player&&!player.paused&&player.steps)S.hrSamples.push(bpm);updateHR()};
+  window.__hr=bpm=>{S.hr=bpm;if(!S.hrDev)S.hrDev={native:true};if(player&&!player.paused)S.hrSamples.push(bpm);updateHR()};
   window.__hrState=s=>{
     if(s==="connected"){S.hrDev={native:true};refreshChips();toast("HRM600 er koblet til.")}
     else if(s==="disconnected"){S.hrDev=null;S.hr=null;updateHR();refreshChips();toast("Pulsbeltet ble koblet fra. Appen prøver å koble til igjen.")}
@@ -249,7 +249,7 @@ const _rsG=renderSettings;renderSettings=function(){_rsG.apply(this,arguments);c
 
 /* ---------- Versjon: vis hva som kjører, og sjekk mot det som ligger ute (fra v16) ---------- */
 (()=>{
-const EXT_V=18; /* MÅ være lik ext.js?v=N i index.html */
+const EXT_V=19; /* MÅ være lik ext.js?v=N i index.html */
 window.EXT_V=EXT_V;
 const AB=window.AndroidBridge||null;
 const apkV=()=>{try{return JSON.parse(AB.info()).v||"?"}catch(e){return "?"}};

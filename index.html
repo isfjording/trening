@@ -328,29 +328,24 @@ function dateLabel(s){const d=dParse(s);return {wd:DAYS[d.getDay()],dm:`${d.getD
 function wSummary(w){if(w.type==="B")return `${(w.exercises||[]).length} øvelser`;const t=fmtMin(totalDur(w));return w.where?`${t} · ${w.where}`:t}
 function renderHome(){
 const t=todayStr(),ws=S.workouts;
-const isDone=w=>!!(S.logs[w.id]||(w.alt&&S.logs[w.alt]));const next=ws.find(w=>w.date>=t&&!isDone(w));const nextAlt=next&&next.alt?ws.find(w=>w.id===next.alt):null;
+const isDone=w=>!!(S.logs[w.id]||(w.alt&&S.logs[w.alt]));const next=ws.find(w=>w.date>=t&&!isDone(w)&&!w.droppet);const nextAlt=next&&next.alt?ws.find(w=>w.id===next.alt):null;
 const from=new Date();from.setDate(from.getDate()-3);
 const fromS=`${from.getFullYear()}-${pad(from.getMonth()+1)}-${pad(from.getDate())}`;
-const shown=ws.filter(w=>w.date>=fromS).slice(0,14);
+const shown=ws.filter(w=>w.date>=fromS&&!(w.alt&&!S.logs[w.id]&&ws.some(o=>o.id===w.alt&&(S.logs[o.id]||ws.indexOf(o)<ws.indexOf(w))))).slice(0,14);
 let body="";
 if(!ws.length)body=`<div class="banner">Henter øktene … Er du uten nett, åpne appen igjen når du har dekning.</div>`;
-const yd=new Date();yd.setDate(yd.getDate()-1);const yS=`${yd.getFullYear()}-${pad(yd.getMonth()+1)}-${pad(yd.getDate())}`;
-const yw=ws.filter(w=>w.date===yS&&!isDone(w)&&!(w.alt&&ws.some(o=>o.id===w.alt&&o.date===yS&&ws.indexOf(o)<ws.indexOf(w))));
-yw.forEach(w=>{const a=w.alt?ws.find(o=>o.id===w.alt):null;
-body+=`<div class="card"><div class="spread"><span class="tag ${w.type}">${w.type} · ${TYPE_NAME[w.type]||""}</span><span class="muted">Fra i går – ikke gjort</span></div>
-<strong style="font-size:20px">${esc(w.title)}</strong><div class="muted" style="font-size:14px">Passet det ikke i går? Ta den i dag.</div>
-<button class="btn wide" data-open="${esc(w.id)}">Ta gårsdagens økt i dag</button>${a?`<button class="btn wide" data-open="${esc(a.id)}">Alternativ: ${esc(a.title)}</button>`:""}</div>`});
+if(typeof topCards==="function")body+=topCards();
 if(next){const dl=dateLabel(next.date);
 body+=`<div class="card next"><div class="spread"><span class="tag ${next.type}">${next.type} · ${TYPE_NAME[next.type]||""}</span><span class="muted">${next.date===t?"I dag":dl.wd+" "+dl.dm}</span></div>
 <h2 style="font-size:28px">${esc(next.title)}</h2><div class="muted">${esc(wSummary(next))}</div>
 <button class="btn primary big wide" data-open="${esc(next.id)}">Se økta og start</button>${nextAlt?`<button class="btn wide" data-open="${esc(nextAlt.id)}">Alternativ: ${esc(nextAlt.title)}</button>`:""}</div>`}
 if(shown.length){body+=`<h2>Plan</h2><div class="list">`+shown.map(w=>{const dl=dateLabel(w.date);const done=isDone(w);
-return `<button class="item ${w.date===t?"today":""} ${done?"done":""}" data-open="${esc(w.id)}"><div class="d">${dl.wd}<b>${dParse(w.date).getDate()}.</b></div>
-<div><div class="row"><span class="tag ${w.type}">${w.type}</span><strong>${esc(w.title)}</strong></div><div class="muted" style="font-size:14px">${esc(wSummary(w))}</div></div>
+return `<button class="item ${w.date===t?"today":""} ${done?"done":w.droppet?"dropped":""}" data-open="${esc(w.id)}"><div class="d">${dl.wd}<b>${dParse(w.date).getDate()}.</b></div>
+<div><div class="row"><span class="tag ${w.type}">${w.type}</span><strong>${esc(w.title)}</strong></div><div class="muted" style="font-size:14px">${esc(wSummary(w))}${w.droppet?" · droppet":w.flyttet?" · flyttet":""}</div></div>
 <div>${done?'<span class="check" aria-label="Fullført">✓</span>':'<span class="muted">›</span>'}</div></button>`}).join("")+`</div>`}
 app.innerHTML=`<div class="wrap">
 <div><h1>Treningsøkter</h1><div class="muted">Mot Hornindal Rundt 75 km</div></div>
-<div class="row" style="flex-wrap:wrap">${hrChip()}<button class="chip" id="freebtn">+ Egen mølleøkt</button><button class="chip" id="histbtn">Logg</button><button class="chip" id="setbtn">Innstillinger</button></div>
+<div class="row" style="flex-wrap:wrap">${hrChip()}<button class="chip" id="progbtn">Framgang</button><button class="chip" id="histbtn">Logg</button><button class="chip" id="freebtn">+ Egen mølleøkt</button><button class="chip" id="manbtn">+ Annen økt</button><button class="chip" id="setbtn">Innstillinger</button></div>
 ${body}</div>`;
 bindCommon();
 const fb=$("#freebtn");if(fb)fb.onclick=()=>{audio();startTread({id:"X-"+Date.now(),date:todayStr(),type:"X",title:"Egen økt på mølla",free:true,steps:[{kind:"run",label:"Egen økt",dur:4*3600,incline:1,speed:8}]})};
@@ -594,7 +589,7 @@ function renderSummary(){
 const l=S.pending;if(!l){S.view="home";return render()}
 const stat=(k,v)=>`<div class="tile"><div class="k">${k}</div><div class="v" style="font-size:38px">${v}</div></div>`;
 app.innerHTML=`<div class="wrap"><h1>Bra jobba!</h1><div class="muted">${esc(l.title)}</div>
-<div class="tiles">${stat("Tid",fmt(l.durationSec))}${l.type==="B"?stat("Sett",`${l.setsDone}/${l.setsTotal}`):stat("Steg",`${l.stepsDone}/${l.stepsTotal}`)}
+<div class="tiles">${stat("Tid",fmt(l.durationSec))}${l.manual?"":l.type==="B"?stat("Sett",`${l.setsDone}/${l.setsTotal}`):stat("Steg",`${l.stepsDone}/${l.stepsTotal}`)}
 ${l.distanceKm?stat("Km ca.",km(l.distanceKm)):""}${l.hrAvg?stat("Snittpuls",l.hrAvg):""}${l.hrMax?stat("Makspuls",l.hrMax):""}</div>
 <div class="card"><strong>Hvor hard var økta? (1 = veldig lett, 10 = maks)</strong><div class="rpe">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-rpe="${n}" class="${l.rpe===n?"on":""}">${n}</button>`).join("")}</div>
 <label for="cmt"><strong>Kommentar</strong> <span class="muted">(valgfritt – f.eks. vonde knær, tung dag)</span></label><textarea id="cmt">${esc(l.comment||"")}</textarea></div>
@@ -608,7 +603,7 @@ const ls=Object.entries(S.logs).sort((a,b)=>String(b[1].completedAt).localeCompa
 app.innerHTML=`<div class="wrap"><button class="btn" id="back" style="align-self:flex-start">‹ Tilbake</button><h1>Logg</h1>
 <div class="card"><strong>Send loggen til Claude</strong><div class="muted" style="font-size:14px">Kopier loggen og lim den inn i chatten, så tar Claude den med i gjennomgangen.</div><button class="btn primary" id="cpy">Kopier loggen</button><textarea id="cpytxt" class="hidden" readonly></textarea></div>
 ${ls.length?`<div class="list">`+ls.map(([id,l])=>{const d=new Date(l.completedAt);return `<div class="card"><div class="spread"><span class="row"><span class="tag ${l.type}">${l.type}</span><strong>${esc(l.title)}</strong></span><span class="muted">${d.getDate()}. ${MONTHS[d.getMonth()]}</span></div>
-<div class="muted tnum">${fmt(l.durationSec||0)}${l.distanceKm?` · ${km(l.distanceKm)} km`:""}${l.hrAvg?` · snittpuls ${l.hrAvg}`:""}${l.rpe?` · anstrengelse ${l.rpe}/10`:""}${l.setsTotal?` · ${l.setsDone}/${l.setsTotal} sett`:""}</div>
+<div class="muted tnum">${fmt(l.durationSec||0)}${l.distanceKm?` · ${km(l.distanceKm)} km`:""}${l.climbM?` · ${Math.round(l.climbM)} hm`:""}${l.hrAvg?` · snittpuls ${l.hrAvg}`:""}${l.manual?" · ført manuelt":l.kilde==="strava"?" · fra Strava":""}${l.rpe?` · anstrengelse ${l.rpe}/10`:""}${l.setsTotal?` · ${l.setsDone}/${l.setsTotal} sett`:""}</div>
 ${(l.strength||[]).length?`<div style="font-size:14px">`+l.strength.filter(e=>e.sets.some(s=>s.done)).map(e=>`${esc(e.name)}: ${e.sets.filter(s=>s.done).map(s=>`${s.reps??"–"}${s.kg?"×"+nb(s.kg)+" kg":""}`).join(", ")}`).join("<br>")+`</div>`:""}
 ${l.comment?`<div class="muted" style="font-size:14px">«${esc(l.comment)}»</div>`:""}</div>`}).join("")+`</div>`:`<div class="banner">Ingen lagrede økter ennå.</div>`}</div>`;
 bindCommon();
@@ -687,6 +682,7 @@ if(p.t==="plate"&&a)s+=L([a[0]+6,a[1]-24],[a[0]+6,a[1]+20],pr,7);
 return s;
 }
 </script>
-<script src="ext.js?v=18"></script>
+<script src="ext.js?v=19"></script>
+<script src="pluss.js?v=19"></script>
 </body>
 </html>
